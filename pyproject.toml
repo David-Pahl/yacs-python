@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yacs-client"
+dynamic = ["version"]
+description = "Thin Python client for the licensed YACS desktop engine"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "David Pahl and Lukas Pahl" }]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering",
+]
+
+[project.urls]
+Homepage = "https://yacs.studio"
+Repository = "https://github.com/David-Pahl/yacs-client"
+Issues = "https://github.com/David-Pahl/yacs-client/issues"
+
+[project.scripts]
+yacs = "yacs_client.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "yacs_client._version.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+yacs_client = ["py.typed"]
