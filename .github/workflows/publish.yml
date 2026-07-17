@@ -55,7 +55,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: testpypi
-      url: https://test.pypi.org/p/yacs-client
+      url: https://test.pypi.org/p/yacs-python
     permissions:
       id-token: write
     steps:
@@ -77,7 +77,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/yacs-client
+      url: https://pypi.org/p/yacs-python
     permissions:
       id-token: write
     steps:

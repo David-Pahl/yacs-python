@@ -32,7 +32,7 @@ from .errors import (
 
 
 TERMINAL_STATES = frozenset({"succeeded", "failed", "cancelled"})
-USER_AGENT = f"yacs-client/{__version__}"
+USER_AGENT = f"yacs-python/{__version__}"
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):

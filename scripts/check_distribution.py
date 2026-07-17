@@ -42,7 +42,7 @@ def check_wheel(path: Path) -> None:
         for name in names:
             check_parts(name)
             first = name.split("/", 1)[0]
-            if first != "yacs_client" and not first.startswith("yacs_client-"):
+            if first != "yacs_client" and not first.startswith("yacs_python-"):
                 raise RuntimeError(f"{path.name}: unexpected wheel member {name!r}")
         metadata_name = next(
             name for name in names if name.endswith(".dist-info/METADATA")

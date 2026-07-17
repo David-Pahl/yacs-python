@@ -3,7 +3,7 @@ requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "yacs-client"
+name = "yacs-python"
 dynamic = ["version"]
 description = "Thin Python client for the licensed YACS desktop engine"
 readme = "README.md"
@@ -23,8 +23,8 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://yacs.studio"
-Repository = "https://github.com/David-Pahl/yacs-client"
-Issues = "https://github.com/David-Pahl/yacs-client/issues"
+Repository = "https://github.com/David-Pahl/yacs-python"
+Issues = "https://github.com/David-Pahl/yacs-python/issues"
 
 [project.scripts]
 yacs = "yacs_client.cli:main"

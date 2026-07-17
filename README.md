@@ -1,6 +1,6 @@
-# YACS Python client
+# yacs-python
 
-`yacs-client` is the small, dependency-free Python interface to the licensed
+`yacs-python` is the small, dependency-free Python interface to the licensed
 YACS desktop engine. It provides secure local discovery, background-job
 helpers, and a command-line interface. It contains no circuit solver or other
 proprietary YACS implementation code.
@@ -10,7 +10,7 @@ proprietary YACS implementation code.
 Install into the Python environment that will automate YACS:
 
 ```bash
-python -m pip install yacs-client
+python -m pip install yacs-python
 ```
 
 YACS Desktop must be installed and have a valid license. Installing this
