@@ -27,13 +27,13 @@ Repository = "https://github.com/David-Pahl/yacs-python"
 Issues = "https://github.com/David-Pahl/yacs-python/issues"
 
 [project.scripts]
-yacs = "yacs_client.cli:main"
+yacs = "yacs_python.cli:main"
 
 [tool.setuptools.dynamic]
-version = { attr = "yacs_client._version.__version__" }
+version = { attr = "yacs_python._version.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-yacs_client = ["py.typed"]
+yacs_python = ["py.typed"]

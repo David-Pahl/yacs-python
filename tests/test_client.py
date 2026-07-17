@@ -12,8 +12,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
-from yacs_client import Desktop, YacsConnectionError, YacsJobCancelled
-from yacs_client.connection import read_descriptor
+from yacs_python import Desktop, YacsConnectionError, YacsJobCancelled
+from yacs_python.connection import read_descriptor
 
 
 TOKEN = "test-automation-token-that-is-long-enough"

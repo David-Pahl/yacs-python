@@ -3,7 +3,7 @@
 ## 0.1.0a2
 
 - Rename the installable distribution and public repository to `yacs-python`.
-- Preserve the stable `yacs_client` Python import package.
+- Rename the Python import package to `yacs_python`.
 
 ## 0.1.0a1
 

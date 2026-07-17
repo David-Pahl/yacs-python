@@ -19,7 +19,7 @@ package does not install or unlock the solver.
 ## Python API
 
 ```python
-from yacs_client import Desktop
+from yacs_python import Desktop
 
 with Desktop.connect() as yacs:
     result = yacs.analyze(circuit, analysis)

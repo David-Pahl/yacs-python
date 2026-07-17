@@ -1,4 +1,4 @@
-"""Public exceptions raised by :mod:`yacs_client`."""
+"""Public exceptions raised by :mod:`yacs_python`."""
 
 
 class YacsError(RuntimeError):
