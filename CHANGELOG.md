@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0a3
+
+- Poll automation jobs more frequently for faster progress and result updates.
+
 ## 0.1.0a2
 
 - Rename the installable distribution and public repository to `yacs-python`.
