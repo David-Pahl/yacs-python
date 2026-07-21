@@ -305,7 +305,7 @@ class Job:
         self,
         *,
         timeout: float | None = None,
-        poll_interval: float = 0.2,
+        poll_interval: float = 0.1,
         progress: Callable[[dict[str, Any]], None] | None = None,
     ) -> dict[str, Any]:
         deadline = wait_deadline(timeout)
