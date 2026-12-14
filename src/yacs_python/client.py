@@ -8,10 +8,11 @@ import os
 import socket
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Mapping, Sequence
 
 from ._version import __version__
 from .connection import (
@@ -145,6 +146,290 @@ class Desktop:
         job = self.analyze_payload(payload)
         return job.result(timeout=timeout, progress=progress) if wait else job
 
+    def define_circuit(
+        self,
+        spec: Mapping[str, Any] | None = None,
+        *,
+        name: str | None = None,
+        variables: Mapping[str, Any] | None = None,
+        ports: Sequence[Mapping[str, Any]] | None = None,
+        elements: Sequence[Mapping[str, Any]] | None = None,
+        subcircuits: Mapping[str, Any] | None = None,
+        instances: Sequence[Mapping[str, Any]] | None = None,
+        params: Mapping[str, Any] | None = None,
+        circuit_id: str | None = None,
+        layout: str = "auto",
+        mode: str = "headless",
+        document_id: str = "active",
+        owner_id: str = "",
+        new_page: bool = False,
+        fit_to_canvas: bool = True,
+        compact: bool = True,
+        timeout: float | None = 60.0,
+    ) -> dict[str, Any]:
+        """Define or patch a declarative named-node circuit (headless by default)."""
+        payload: dict[str, Any] = dict(spec) if isinstance(spec, Mapping) else {}
+        if name is not None:
+            payload["name"] = name
+        if variables is not None:
+            payload["variables"] = dict(variables)
+        if ports is not None:
+            payload["ports"] = [dict(p) for p in ports]
+        if elements is not None:
+            payload["elements"] = [dict(e) for e in elements]
+        if subcircuits is not None:
+            payload["subcircuits"] = dict(subcircuits)
+        if instances is not None:
+            payload["instances"] = [dict(i) for i in instances]
+        if params is not None:
+            payload["params"] = dict(params)
+        if circuit_id is not None:
+            payload["circuit_id"] = circuit_id
+        payload.setdefault("layout", layout)
+        payload.setdefault("mode", mode)
+        if payload.get("mode") == "document":
+            payload.setdefault("document_id", document_id)
+            payload.setdefault("fit_to_canvas", fit_to_canvas)
+            payload.setdefault("compact", compact)
+            if owner_id:
+                payload["owner_id"] = owner_id
+            if new_page:
+                payload["new_page"] = True
+        return self._request(
+            "POST",
+            f"/api/v{API_VERSION}/circuits/define",
+            payload=payload,
+            timeout=timeout,
+        )
+
+    def list_circuits(self, *, timeout: float | None = 15.0) -> dict[str, Any]:
+        """List active headless circuits registered in the desktop backend."""
+        return self._request("GET", f"/api/v{API_VERSION}/circuits", timeout=timeout)
+
+    def get_circuit(self, circuit_id: str, *, timeout: float | None = 15.0) -> dict[str, Any]:
+        """Fetch compact metadata and summary for one headless circuit."""
+        encoded = urllib.parse.quote(str(circuit_id), safe="")
+        return self._request(
+            "GET", f"/api/v{API_VERSION}/circuits/{encoded}", timeout=timeout
+        )
+
+    def materialize_circuit(
+        self,
+        circuit_id: str,
+        *,
+        document_id: str = "active",
+        owner_id: str = "",
+        new_page: bool = False,
+        fit_to_canvas: bool = True,
+        compact: bool = True,
+        base_revision: int | str = "latest",
+        timeout: float | None = 60.0,
+    ) -> dict[str, Any]:
+        """Materialize a headless circuit into a YACS desktop document page."""
+        encoded = urllib.parse.quote(str(circuit_id), safe="")
+        payload: dict[str, Any] = {
+            "document_id": document_id,
+            "fit_to_canvas": fit_to_canvas,
+            "compact": compact,
+            "base_revision": base_revision,
+        }
+        if owner_id:
+            payload["owner_id"] = owner_id
+        if new_page:
+            payload["new_page"] = True
+        return self._request(
+            "POST",
+            f"/api/v{API_VERSION}/circuits/{encoded}/materialize",
+            payload=payload,
+            timeout=timeout,
+        )
+
+    def evaluate(
+        self,
+        *,
+        circuit_id: str | None = None,
+        document_id: str | None = None,
+        owner_id: str = "",
+        netlist: Mapping[str, Any] | None = None,
+        analyses: Sequence[str] | None = None,
+        scenarios: Sequence[Mapping[str, Any]] | None = None,
+        f_min_ghz: float | None = None,
+        f_max_ghz: float | None = None,
+        f_points: int = 161,
+        linewidth_min_mhz: float = -5.0,
+        linewidth_max_mhz: float = 150.0,
+        linewidth_points: int = 41,
+        n_roots: int | str = "auto",
+        s_port_pair: Mapping[str, str] | None = None,
+        s_f_points: int = 401,
+        include_s_trace: bool = False,
+        readout: Mapping[str, Any] | None = None,
+        max_workers: int | None = None,
+        timeout: float | None = 120.0,
+    ) -> dict[str, Any]:
+        """Synchronously evaluate detY -> EPR -> portwiseT1 -> S/Z/Y across parallel scenarios."""
+        payload: dict[str, Any] = {
+            "f_points": f_points,
+            "linewidth_min_mhz": linewidth_min_mhz,
+            "linewidth_max_mhz": linewidth_max_mhz,
+            "linewidth_points": linewidth_points,
+            "n_roots": n_roots,
+            "s_f_points": s_f_points,
+            "include_s_trace": include_s_trace,
+        }
+        if circuit_id:
+            payload["circuit_id"] = circuit_id
+        if document_id:
+            payload["document_id"] = document_id
+        if owner_id:
+            payload["owner_id"] = owner_id
+        if netlist is not None:
+            payload["netlist"] = dict(netlist)
+        if analyses is not None:
+            payload["analyses"] = list(analyses)
+        if scenarios is not None:
+            payload["scenarios"] = [dict(s) for s in scenarios]
+        if f_min_ghz is not None:
+            payload["f_min_ghz"] = f_min_ghz
+        if f_max_ghz is not None:
+            payload["f_max_ghz"] = f_max_ghz
+        if s_port_pair is not None:
+            payload["s_port_pair"] = dict(s_port_pair)
+        if readout is not None:
+            payload["readout"] = dict(readout)
+        if max_workers is not None:
+            payload["max_workers"] = int(max_workers)
+        return self._request(
+            "POST",
+            f"/api/v{API_VERSION}/circuits/evaluate",
+            payload=payload,
+            timeout=timeout,
+        )
+
+    def sensitivity(
+        self,
+        parameters: Sequence[str],
+        *,
+        circuit_id: str | None = None,
+        document_id: str | None = None,
+        owner_id: str = "",
+        netlist: Mapping[str, Any] | None = None,
+        metrics: Sequence[str] | None = None,
+        rel_step: float = 1e-3,
+        f_min_ghz: float | None = None,
+        f_max_ghz: float | None = None,
+        target_deltas: Mapping[str, float] | None = None,
+        max_workers: int | None = None,
+        timeout: float | None = 120.0,
+    ) -> dict[str, Any]:
+        """Compute parallel centered finite-difference Jacobians d(metric)/d(param)."""
+        payload: dict[str, Any] = {
+            "parameters": list(parameters),
+            "rel_step": float(rel_step),
+        }
+        if circuit_id:
+            payload["circuit_id"] = circuit_id
+        if document_id:
+            payload["document_id"] = document_id
+        if owner_id:
+            payload["owner_id"] = owner_id
+        if netlist is not None:
+            payload["netlist"] = dict(netlist)
+        if metrics is not None:
+            payload["metrics"] = list(metrics)
+        if f_min_ghz is not None:
+            payload["f_min_ghz"] = f_min_ghz
+        if f_max_ghz is not None:
+            payload["f_max_ghz"] = f_max_ghz
+        if target_deltas is not None:
+            payload["target_deltas"] = dict(target_deltas)
+        if max_workers is not None:
+            payload["max_workers"] = int(max_workers)
+        return self._request(
+            "POST",
+            f"/api/v{API_VERSION}/circuits/sensitivity",
+            payload=payload,
+            timeout=timeout,
+        )
+
+    def solve_targets(
+        self,
+        targets: Mapping[str, Any] | Sequence[Mapping[str, Any]],
+        free_parameters: Sequence[str | Mapping[str, Any]],
+        *,
+        circuit_id: str | None = None,
+        document_id: str | None = None,
+        owner_id: str = "",
+        netlist: Mapping[str, Any] | None = None,
+        max_iterations: int = 15,
+        rel_step: float = 1e-3,
+        f_min_ghz: float | None = None,
+        f_max_ghz: float | None = None,
+        apply: bool = True,
+        max_workers: int | None = None,
+        timeout: float | None = 120.0,
+    ) -> dict[str, Any]:
+        """Run in-process damped Levenberg-Marquardt synthesis to hit modal/cQED targets."""
+        payload: dict[str, Any] = {
+            "targets": dict(targets) if isinstance(targets, Mapping) else [dict(t) for t in targets],
+            "free_parameters": [
+                dict(p) if isinstance(p, Mapping) else str(p) for p in free_parameters
+            ],
+            "max_iterations": int(max_iterations),
+            "rel_step": float(rel_step),
+            "apply": bool(apply),
+        }
+        if circuit_id:
+            payload["circuit_id"] = circuit_id
+        if document_id:
+            payload["document_id"] = document_id
+        if owner_id:
+            payload["owner_id"] = owner_id
+        if netlist is not None:
+            payload["netlist"] = dict(netlist)
+        if f_min_ghz is not None:
+            payload["f_min_ghz"] = f_min_ghz
+        if f_max_ghz is not None:
+            payload["f_max_ghz"] = f_max_ghz
+        if max_workers is not None:
+            payload["max_workers"] = int(max_workers)
+        return self._request(
+            "POST",
+            f"/api/v{API_VERSION}/circuits/solve-targets",
+            payload=payload,
+            timeout=timeout,
+        )
+
+    def estimate_readout_fidelity(
+        self,
+        kappa_c_mhz: float,
+        two_chi_mhz: float,
+        t1_us: float,
+        n_peak: float,
+        *,
+        eta: float = 0.25,
+        kappa_i_mhz: float = 0.0,
+        tau_max_us: float | None = None,
+        timeout: float | None = 15.0,
+    ) -> dict[str, Any]:
+        """Estimate optimal integration time tau_opt and unsqueezed single-shot readout fidelity."""
+        payload: dict[str, Any] = {
+            "kappa_c_mhz": float(kappa_c_mhz),
+            "two_chi_mhz": float(two_chi_mhz),
+            "t1_us": float(t1_us),
+            "n_peak": float(n_peak),
+            "eta": float(eta),
+            "kappa_i_mhz": float(kappa_i_mhz),
+        }
+        if tau_max_us is not None:
+            payload["tau_max_us"] = float(tau_max_us)
+        return self._request(
+            "POST",
+            f"/api/v{API_VERSION}/circuits/readout-fidelity",
+            payload=payload,
+            timeout=timeout,
+        )
+
     def _ensure_open(self) -> None:
         if self._closed:
             raise YacsConnectionError("This YACS client is closed.")
@@ -190,10 +475,16 @@ class Desktop:
                 error = {}
             finally:
                 exc.close()
+            details = {
+                key: error[key]
+                for key in ("action_index", "entity_id", "reason", "fix_hint", "revision")
+                if key in error and error[key] is not None
+            }
             raise YacsAPIError(
                 str(error.get("message") or f"YACS returned HTTP {exc.code}."),
                 code=str(error.get("error") or "api_error"),
                 status=exc.code,
+                details=details,
             ) from None
         except (urllib.error.URLError, TimeoutError, socket.timeout, OSError) as exc:
             raise YacsConnectionError(
@@ -261,10 +552,16 @@ class Desktop:
                 error = {}
             finally:
                 exc.close()
+            details = {
+                key: error[key]
+                for key in ("action_index", "entity_id", "reason", "fix_hint", "revision")
+                if key in error and error[key] is not None
+            }
             raise YacsAPIError(
                 str(error.get("message") or f"YACS returned HTTP {exc.code}."),
                 code=str(error.get("error") or "api_error"),
                 status=exc.code,
+                details=details,
             ) from None
         except (urllib.error.URLError, TimeoutError, socket.timeout, OSError) as exc:
             raise YacsConnectionError(

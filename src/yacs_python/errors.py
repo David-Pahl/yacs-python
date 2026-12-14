@@ -17,11 +17,17 @@ class YacsAPIError(YacsError):
     """An error response from the YACS automation API."""
 
     def __init__(
-        self, message: str, *, code: str = "api_error", status: int | None = None
+        self,
+        message: str,
+        *,
+        code: str = "api_error",
+        status: int | None = None,
+        details: dict | None = None,
     ):
         super().__init__(message)
         self.code = code
         self.status = status
+        self.details = dict(details or {})
 
 
 class YacsJobFailed(YacsError):

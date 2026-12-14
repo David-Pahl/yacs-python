@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
-from yacs_python import Desktop, YacsConnectionError, YacsJobCancelled
+from yacs_python import Desktop, YacsAPIError, YacsConnectionError, YacsJobCancelled
 from yacs_python.connection import read_descriptor
 
 
@@ -88,6 +88,12 @@ class FakeEngineHandler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
+        if self.path == "/api/v1/circuits":
+            self._json({"ok": True, "circuits": [{"circuit_id": "hc_1"}]})
+            return
+        if self.path == "/api/v1/circuits/hc_1":
+            self._json({"ok": True, "circuit_id": "hc_1", "revision": 1})
+            return
         self._json({"error": "not_found", "message": "not found"}, HTTPStatus.NOT_FOUND)
 
     def do_POST(self):  # noqa: N802
@@ -98,7 +104,38 @@ class FakeEngineHandler(BaseHTTPRequestHandler):
             )
             return
         length = int(self.headers.get("Content-Length", "0"))
-        self.server.last_request = json.loads(self.rfile.read(length))  # type: ignore[attr-defined]
+        body = json.loads(self.rfile.read(length))
+        self.server.last_path = self.path  # type: ignore[attr-defined]
+        self.server.last_request = body  # type: ignore[attr-defined]
+        if self.path == "/api/v1/circuits/define":
+            if body.get("force_error"):
+                self._json(
+                    {
+                        "error": "invalid_element_type",
+                        "message": "bad element",
+                        "entity_id": "E1",
+                        "fix_hint": "Use cpw_line.",
+                    },
+                    HTTPStatus.BAD_REQUEST,
+                )
+                return
+            self._json({"ok": True, "circuit_id": "hc_1", "revision": 1, "mode": body.get("mode", "headless")})
+            return
+        if self.path == "/api/v1/circuits/hc_1/materialize":
+            self._json({"ok": True, "revision": 2, "owner_id": "page_1"})
+            return
+        if self.path == "/api/v1/circuits/evaluate":
+            self._json({"ok": True, "scenario_count": len(body.get("scenarios") or [1])})
+            return
+        if self.path == "/api/v1/circuits/sensitivity":
+            self._json({"ok": True, "jacobian": {"R1.f_linear_ghz": {"TL_r.length_mm": -1.2}}})
+            return
+        if self.path == "/api/v1/circuits/solve-targets":
+            self._json({"ok": True, "converged": True, "parameters": {"TL_r.length_mm": 4.4}})
+            return
+        if self.path == "/api/v1/circuits/readout-fidelity":
+            self._json({"ok": True, "fidelity": 0.995, "tau_opt_ns": 140.0})
+            return
         self.server.job_state = "succeeded"  # type: ignore[attr-defined]
         self._json(self._job(), HTTPStatus.ACCEPTED)
 
@@ -202,6 +239,55 @@ class ClientTests(unittest.TestCase):
         self._write_descriptor(url="http://example.com:8765")
         with self.assertRaises(YacsConnectionError):
             read_descriptor(self.descriptor_path)
+
+    def test_declarative_evaluate_sensitivity_solve_and_readout_methods(self):
+        with Desktop.connect(
+            start=False, descriptor_path=self.descriptor_path
+        ) as desktop:
+            defined = desktop.define_circuit(
+                name="cell",
+                variables={"z0": 50.0},
+                elements=[{"id": "C1", "type": "series_capacitor", "nodes": ["a", "0"], "params": {"capacitance_fF": 90.0}}],
+            )
+            self.assertEqual(defined["circuit_id"], "hc_1")
+            self.assertEqual(self.server.last_path, "/api/v1/circuits/define")
+
+            listed = desktop.list_circuits()
+            self.assertEqual(listed["circuits"][0]["circuit_id"], "hc_1")
+            fetched = desktop.get_circuit("hc_1")
+            self.assertEqual(fetched["revision"], 1)
+
+            mat = desktop.materialize_circuit("hc_1", document_id="doc-1")
+            self.assertEqual(mat["owner_id"], "page_1")
+            self.assertEqual(self.server.last_path, "/api/v1/circuits/hc_1/materialize")
+
+            ev = desktop.evaluate(
+                circuit_id="hc_1",
+                analyses=["EPR", "S"],
+                scenarios=[{"name": "s1"}, {"name": "s2"}],
+                readout={"n_peak": 10.0, "eta": 0.25},
+            )
+            self.assertEqual(ev["scenario_count"], 2)
+            self.assertEqual(self.server.last_request["readout"]["n_peak"], 10.0)
+
+            sens = desktop.sensitivity(["TL_r.length_mm"], circuit_id="hc_1")
+            self.assertIn("R1.f_linear_ghz", sens["jacobian"])
+
+            solved = desktop.solve_targets(
+                {"R1.f_linear_ghz": 6.5},
+                ["TL_r.length_mm"],
+                circuit_id="hc_1",
+            )
+            self.assertTrue(solved["converged"])
+
+            ro = desktop.estimate_readout_fidelity(7.0, 5.0, 40.0, 10.0, eta=0.3)
+            self.assertGreater(ro["fidelity"], 0.99)
+
+            with self.assertRaises(YacsAPIError) as caught:
+                desktop.define_circuit({"force_error": True})
+            self.assertEqual(caught.exception.code, "invalid_element_type")
+            self.assertEqual(caught.exception.details["entity_id"], "E1")
+            self.assertEqual(caught.exception.details["fix_hint"], "Use cpw_line.")
 
 
 if __name__ == "__main__":
