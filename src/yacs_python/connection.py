@@ -16,7 +16,6 @@ from urllib.parse import urlsplit
 
 from .errors import YacsConnectionError, YacsNotRunningError
 
-
 DESCRIPTOR_VERSION = 1
 API_VERSION = "1"
 

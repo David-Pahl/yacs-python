@@ -15,14 +15,13 @@ from unittest.mock import patch
 from yacs_python import Desktop, YacsAPIError, YacsConnectionError, YacsJobCancelled
 from yacs_python.connection import read_descriptor
 
-
 TOKEN = "test-automation-token-that-is-long-enough"
 INSTANCE_ID = "client-test-instance"
 JOB_ID = "00000000-0000-4000-8000-000000000001"
 
 
 class FakeEngineHandler(BaseHTTPRequestHandler):
-    def log_message(self, format, *args):  # noqa: A002, ANN001
+    def log_message(self, format, *args):
         return
 
     def _authorized(self) -> bool:
@@ -61,7 +60,7 @@ class FakeEngineHandler(BaseHTTPRequestHandler):
             }
         return payload
 
-    def do_GET(self):  # noqa: N802
+    def do_GET(self):
         if not self._authorized():
             self._json(
                 {"error": "automation_access_denied", "message": "denied"},
@@ -96,7 +95,7 @@ class FakeEngineHandler(BaseHTTPRequestHandler):
             return
         self._json({"error": "not_found", "message": "not found"}, HTTPStatus.NOT_FOUND)
 
-    def do_POST(self):  # noqa: N802
+    def do_POST(self):
         if not self._authorized():
             self._json(
                 {"error": "automation_access_denied", "message": "denied"},
@@ -119,19 +118,32 @@ class FakeEngineHandler(BaseHTTPRequestHandler):
                     HTTPStatus.BAD_REQUEST,
                 )
                 return
-            self._json({"ok": True, "circuit_id": "hc_1", "revision": 1, "mode": body.get("mode", "headless")})
+            self._json(
+                {
+                    "ok": True,
+                    "circuit_id": "hc_1",
+                    "revision": 1,
+                    "mode": body.get("mode", "headless"),
+                }
+            )
             return
         if self.path == "/api/v1/circuits/hc_1/materialize":
             self._json({"ok": True, "revision": 2, "owner_id": "page_1"})
             return
         if self.path == "/api/v1/circuits/evaluate":
-            self._json({"ok": True, "scenario_count": len(body.get("scenarios") or [1])})
+            self._json(
+                {"ok": True, "scenario_count": len(body.get("scenarios") or [1])}
+            )
             return
         if self.path == "/api/v1/circuits/sensitivity":
-            self._json({"ok": True, "jacobian": {"R1.f_linear_ghz": {"TL_r.length_mm": -1.2}}})
+            self._json(
+                {"ok": True, "jacobian": {"R1.f_linear_ghz": {"TL_r.length_mm": -1.2}}}
+            )
             return
         if self.path == "/api/v1/circuits/solve-targets":
-            self._json({"ok": True, "converged": True, "parameters": {"TL_r.length_mm": 4.4}})
+            self._json(
+                {"ok": True, "converged": True, "parameters": {"TL_r.length_mm": 4.4}}
+            )
             return
         if self.path == "/api/v1/circuits/readout-fidelity":
             self._json({"ok": True, "fidelity": 0.995, "tau_opt_ns": 140.0})
@@ -139,7 +151,7 @@ class FakeEngineHandler(BaseHTTPRequestHandler):
         self.server.job_state = "succeeded"  # type: ignore[attr-defined]
         self._json(self._job(), HTTPStatus.ACCEPTED)
 
-    def do_DELETE(self):  # noqa: N802
+    def do_DELETE(self):
         if not self._authorized():
             self._json(
                 {"error": "automation_access_denied", "message": "denied"},
@@ -186,18 +198,20 @@ class ClientTests(unittest.TestCase):
             self.descriptor_path.chmod(0o600)
 
     def test_connect_submit_result_and_verified_download(self):
-        with patch.dict(
-            os.environ,
-            {"HTTP_PROXY": "http://127.0.0.1:1", "NO_PROXY": ""},
-            clear=False,
-        ):
-            with Desktop.connect(
+        with (
+            patch.dict(
+                os.environ,
+                {"HTTP_PROXY": "http://127.0.0.1:1", "NO_PROXY": ""},
+                clear=False,
+            ),
+            Desktop.connect(
                 start=False, descriptor_path=self.descriptor_path
-            ) as desktop:
-                job = desktop.submit("analyze", {"circuit": {"name": "test"}})
-                self.assertEqual(job.result(timeout=2), {"answer": 42})
-                destination = self.root / "result.json"
-                job.download(destination, timeout=2)
+            ) as desktop,
+        ):
+            job = desktop.submit("analyze", {"circuit": {"name": "test"}})
+            self.assertEqual(job.result(timeout=2), {"answer": 42})
+            destination = self.root / "result.json"
+            job.download(destination, timeout=2)
 
         self.assertEqual(
             json.loads(destination.read_text(encoding="utf-8")), {"answer": 42}
@@ -247,7 +261,14 @@ class ClientTests(unittest.TestCase):
             defined = desktop.define_circuit(
                 name="cell",
                 variables={"z0": 50.0},
-                elements=[{"id": "C1", "type": "series_capacitor", "nodes": ["a", "0"], "params": {"capacitance_fF": 90.0}}],
+                elements=[
+                    {
+                        "id": "C1",
+                        "type": "series_capacitor",
+                        "nodes": ["a", "0"],
+                        "params": {"capacitance_fF": 90.0},
+                    }
+                ],
             )
             self.assertEqual(defined["circuit_id"], "hc_1")
             self.assertEqual(self.server.last_path, "/api/v1/circuits/define")

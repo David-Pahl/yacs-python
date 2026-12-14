@@ -5,14 +5,14 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import socket
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any
 
 from ._version import __version__
 from .connection import (
@@ -31,13 +31,12 @@ from .errors import (
     YacsNotRunningError,
 )
 
-
 TERMINAL_STATES = frozenset({"succeeded", "failed", "cancelled"})
 USER_AGENT = f"yacs-python/{__version__}"
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
 
 
@@ -60,7 +59,7 @@ class Desktop:
         start: bool = True,
         timeout: float = 60.0,
         descriptor_path: str | Path | None = None,
-    ) -> "Desktop":
+    ) -> Desktop:
         deadline = wait_deadline(timeout)
         launched = False
         last_error: Exception | None = None
@@ -100,11 +99,11 @@ class Desktop:
                 )
             time.sleep(0.2)
 
-    def __enter__(self) -> "Desktop":
+    def __enter__(self) -> Desktop:
         self._ensure_open()
         return self
 
-    def __exit__(self, exc_type, exc, traceback) -> None:  # noqa: ANN001
+    def __exit__(self, exc_type, exc, traceback) -> None:
         self.close()
 
     def close(self) -> None:
@@ -118,7 +117,7 @@ class Desktop:
     def openapi(self) -> dict[str, Any]:
         return self._request("GET", f"/api/v{API_VERSION}/openapi.json")
 
-    def submit(self, operation: str, payload: dict[str, Any]) -> "Job":
+    def submit(self, operation: str, payload: dict[str, Any]) -> Job:
         response = self._request(
             "POST",
             f"/api/v{API_VERSION}/jobs",
@@ -126,7 +125,7 @@ class Desktop:
         )
         return Job(self, str(response["id"]), initial=response)
 
-    def analyze_payload(self, payload: dict[str, Any]) -> "Job":
+    def analyze_payload(self, payload: dict[str, Any]) -> Job:
         """Submit an existing YACS `/api/analyze` request payload."""
 
         return self.submit("analyze", payload)
@@ -139,7 +138,7 @@ class Desktop:
         wait: bool = True,
         timeout: float | None = None,
         progress: Callable[[dict[str, Any]], None] | None = None,
-    ) -> dict[str, Any] | "Job":
+    ) -> dict[str, Any] | Job:
         payload: dict[str, Any] = {"circuit": circuit}
         if analysis is not None:
             payload["analysis"] = analysis
@@ -206,7 +205,9 @@ class Desktop:
         """List active headless circuits registered in the desktop backend."""
         return self._request("GET", f"/api/v{API_VERSION}/circuits", timeout=timeout)
 
-    def get_circuit(self, circuit_id: str, *, timeout: float | None = 15.0) -> dict[str, Any]:
+    def get_circuit(
+        self, circuit_id: str, *, timeout: float | None = 15.0
+    ) -> dict[str, Any]:
         """Fetch compact metadata and summary for one headless circuit."""
         encoded = urllib.parse.quote(str(circuit_id), safe="")
         return self._request(
@@ -371,7 +372,9 @@ class Desktop:
     ) -> dict[str, Any]:
         """Run in-process damped Levenberg-Marquardt synthesis to hit modal/cQED targets."""
         payload: dict[str, Any] = {
-            "targets": dict(targets) if isinstance(targets, Mapping) else [dict(t) for t in targets],
+            "targets": dict(targets)
+            if isinstance(targets, Mapping)
+            else [dict(t) for t in targets],
             "free_parameters": [
                 dict(p) if isinstance(p, Mapping) else str(p) for p in free_parameters
             ],
@@ -477,7 +480,13 @@ class Desktop:
                 exc.close()
             details = {
                 key: error[key]
-                for key in ("action_index", "entity_id", "reason", "fix_hint", "revision")
+                for key in (
+                    "action_index",
+                    "entity_id",
+                    "reason",
+                    "fix_hint",
+                    "revision",
+                )
                 if key in error and error[key] is not None
             }
             raise YacsAPIError(
@@ -486,7 +495,7 @@ class Desktop:
                 status=exc.code,
                 details=details,
             ) from None
-        except (urllib.error.URLError, TimeoutError, socket.timeout, OSError) as exc:
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
             raise YacsConnectionError(
                 "The running YACS desktop engine could not be reached."
             ) from exc
@@ -554,7 +563,13 @@ class Desktop:
                 exc.close()
             details = {
                 key: error[key]
-                for key in ("action_index", "entity_id", "reason", "fix_hint", "revision")
+                for key in (
+                    "action_index",
+                    "entity_id",
+                    "reason",
+                    "fix_hint",
+                    "revision",
+                )
                 if key in error and error[key] is not None
             }
             raise YacsAPIError(
@@ -563,7 +578,7 @@ class Desktop:
                 status=exc.code,
                 details=details,
             ) from None
-        except (urllib.error.URLError, TimeoutError, socket.timeout, OSError) as exc:
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
             raise YacsConnectionError(
                 "The YACS result could not be downloaded."
             ) from exc

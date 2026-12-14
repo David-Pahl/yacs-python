@@ -7,7 +7,6 @@ import tarfile
 from pathlib import Path
 from zipfile import ZipFile
 
-
 FORBIDDEN_PARTS = {
     ".git",
     "abcd_circuits",

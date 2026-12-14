@@ -17,7 +17,7 @@ def _read_json(path: str) -> dict:
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"Could not read JSON request {path}: {exc}") from exc
     if not isinstance(payload, dict):
-        raise ValueError("The request must contain a JSON object.")
+        raise TypeError("The request must contain a JSON object.")
     return payload
 
 
@@ -94,7 +94,7 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 job.download(args.output, timeout=args.timeout, progress=_progress)
             return 0
-    except (YacsError, ValueError, TimeoutError) as exc:
+    except (YacsError, ValueError, TypeError, TimeoutError) as exc:
         print(f"yacs: {exc}", file=sys.stderr)
         return 1
 
